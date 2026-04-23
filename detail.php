@@ -107,18 +107,117 @@ button {
 /* BESARKAN KOLOM TASK */
 #schedule table th:nth-child(1),
 #schedule table td:nth-child(1){
-    min-width: 180px;
-    text-align:left;
+    min-width: 130px;
+    max-width: 130px;
 }
 
 /* BESARKAN KOLOM DESCRIPTION */
 #schedule table th:nth-child(2),
 #schedule table td:nth-child(2){
-    min-width: 250px;
+    min-width: 140px;
+    max-width: 140px;
     text-align:left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 tr:hover { background:#f9fbff; }
+
+/* BACKGROUND GELAP */
+.modal{
+    display:none;
+    position:fixed;
+    z-index:999;
+    left:0;
+    top:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.5);
+    backdrop-filter: blur(3px);
+}
+
+/* BOX POPUP */
+.modal-content{
+    background:white;
+    margin:6% auto;
+    padding:25px;
+    width:420px;
+    border-radius:12px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.2);
+    animation: popupFade 0.2s ease;
+}
+
+/* ANIMASI */
+@keyframes popupFade{
+    from{
+        transform:translateY(-20px);
+        opacity:0;
+    }
+    to{
+        transform:translateY(0);
+        opacity:1;
+    }
+}
+
+/* LABEL */
+.modal-content label{
+    font-size:13px;
+    font-weight:bold;
+}
+
+/* INPUT */
+.modal-content input{
+    width:100%;
+    padding:8px;
+    margin-top:4px;
+    margin-bottom:12px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    font-size:13px;
+}
+
+/* DATE 2 KOLOM */
+.date-row{
+    display:flex;
+    gap:10px;
+}
+
+.date-row div{
+    flex:1;
+}
+
+/* BUTTON */
+.modal-buttons{
+    text-align:right;
+    margin-top:10px;
+}
+
+.modal-buttons button{
+    padding:8px 16px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+}
+
+/* SAVE BUTTON */
+.btn-save{
+    background:#4CAF50;
+    color:white;
+}
+
+/* CANCEL BUTTON */
+.btn-cancel{
+    background:#ddd;
+}
+
+.modal input{
+    width:100%;
+    padding:6px;
+    margin-bottom:10px;
+}
+
 </style>
 </head>
 
@@ -271,7 +370,7 @@ function render(){
 
     </table>
 
-    <button onclick="addTask()">➕ Task</button>
+    <button onclick="openModal()">+ Task</button>
 
     <input type="text" placeholder="🔍 Cari task..."
     oninput="searchTask(this.value)">
@@ -304,8 +403,6 @@ function generate(){
 <th>Task</th>
 <th>Description</th>
 <th>Status</th>
-<th>Start</th>
-<th>End</th>
 <th>Progress</th>
 <th>Aksi</th>`;
 
@@ -329,7 +426,11 @@ function generate(){
 
         table += `
         <tr class="${getStatusClass(t.status)}">
-        <td contenteditable="true" oninput="editTask(${i},'nama',this.innerText)">${t.nama}</td>
+        <td contenteditable="true"
+title="Start: ${t.start} | End: ${t.end}"
+oninput="editTask(${i},'nama',this.innerText)">
+${t.nama}
+</td>
         <td contenteditable="true" oninput="editTask(${i},'desc',this.innerText)">${t.desc || ""}</td>
 
         <td>
@@ -341,18 +442,6 @@ function generate(){
         </select>
         ${isOverdue(t) ? '<div class="overdue">⚠ Overdue</div>' : ''}
         </td>
-
-        <td>
-<input type="date"
-value="${t.start || project.start}"
-onchange="updateTaskDate(${i},'start',this.value)">
-</td>
-
-<td>
-<input type="date"
-value="${t.end || project.end}"
-onchange="updateTaskDate(${i},'end',this.value)">
-</td>
 
         <td>
         <div class="progress-box">
@@ -471,6 +560,148 @@ if(project && !project.tasks){
 
 loadData();
 
+function openModal(){
+
+    document.getElementById("taskModal").style.display="block";
+
+    // ambil tanggal project
+    let projectStart = project.start;
+    let projectEnd = project.end;
+
+    // set batas tanggal di input
+    document.getElementById("taskStart").min = projectStart;
+    document.getElementById("taskStart").max = projectEnd;
+
+    document.getElementById("taskEnd").min = projectStart;
+    document.getElementById("taskEnd").max = projectEnd;
+}
+
+function closeModal(){
+    document.getElementById("taskModal").style.display="none";
+}
+
+function saveTaskFromPopup(){
+
+    let name = document.getElementById("taskName").value;
+    let desc = document.getElementById("taskDesc").value;
+    let start = document.getElementById("taskStart").value;
+    let end = document.getElementById("taskEnd").value;
+
+    if(!name || !start || !end){
+        alert("Isi data dulu!");
+        return;
+    }
+
+    if(start > end){
+        alert("Start Date tidak boleh lebih dari End Date!");
+        return;
+    }
+
+    if(start < project.start || end > project.end){
+        alert("Tanggal harus dalam range project!");
+        return;
+    }
+
+    let newTask = {
+        nama: name,
+        desc: desc,
+        status: "Not Started",
+        start: start,
+        end: end,
+        days: []
+    };
+
+    project.tasks.push(newTask);
+
+    autoFillDays(project.tasks.length-1);
+
+    saveData();
+
+    closeModal();
+
+    render();
+}
+
+function autoFillDays(index){
+
+    let t = project.tasks[index];
+
+    let startDay = new Date(t.start).getDate();
+    let endDay = new Date(t.end).getDate();
+
+    t.days = [];
+
+    for(let d=startDay; d<=endDay; d++){
+        t.days.push(d);
+    }
+}
+
 </script>
+<!-- POPUP ADD TASK -->
+<div id="taskModal" class="modal">
+
+    <div class="modal-content">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+
+    <h3 style="margin:0;">
+        Add New Task
+    </h3>
+
+    <span 
+        onclick="closeModal()" 
+        style="
+            cursor:pointer;
+            font-size:18px;
+            font-weight:bold;
+        "
+    >
+        ×
+    </span>
+
+</div>
+
+        <label>Task Name</label>
+        <input type="text" id="taskName">
+
+        <label>Description</label>
+        <input type="text" id="taskDesc">
+
+        <div class="date-row">
+
+            <div>
+                <label>Start Date</label>
+                <input type="date" id="taskStart">
+            </div>
+
+            <div>
+                <label>End Date</label>
+                <input type="date" id="taskEnd">
+            </div>
+
+        </div>
+
+        <div class="modal-buttons">
+
+            <button 
+                class="btn-save"
+                onclick="saveTaskFromPopup()"
+            >
+                Save
+            </button>
+
+            <button 
+                class="btn-cancel"
+                onclick="closeModal()"
+            >
+                Cancel
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
 </body>
 </html>
