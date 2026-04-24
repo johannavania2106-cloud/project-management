@@ -1,3 +1,14 @@
+<?php
+session_start();
+
+/* cek login */
+
+if(!isset($_SESSION['login'])){
+    header("Location: login.php");
+    exit;
+}
+?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -22,10 +33,95 @@ button {
     color:white;
     cursor:pointer;
 }
+/* HEADER ATAS */
+
+.top-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:18px 30px;
+
+    background:white;
+
+    box-shadow:0 2px 8px rgba(0,0,0,0.08);
+
+    margin-bottom:20px;
+
+}
+
+/* teks welcome */
+
+.welcome-title{
+
+    font-size:18px;
+
+    font-weight:600;
+
+}
+
+.welcome-sub{
+
+    font-size:13px;
+
+    color:#777;
+
+}
+
+/* tombol logout */
+
+.logout-btn{
+
+    background:#ff4d4d;
+
+    color:white;
+
+    padding:8px 18px;
+
+    border-radius:6px;
+
+    text-decoration:none;
+
+    font-size:14px;
+
+    transition:0.2s;
+
+}
+
+.logout-btn:hover{
+
+    background:#e60000;
+
+}
+
 </style>
 </head>
 
 <body>
+
+<div class="top-header">
+
+    <div class="welcome-area">
+
+        <div class="welcome-title">
+            Welcome back, 
+            <b><?php echo $_SESSION['username']; ?></b> 👋
+        </div>
+
+        <div class="welcome-sub">
+            Project Management Dashboard
+        </div>
+
+    </div>
+
+    <a href="logout.php" class="logout-btn">
+        Logout
+    </a>
+
+</div>
 
 <h2>📁 List Project</h2>
 
