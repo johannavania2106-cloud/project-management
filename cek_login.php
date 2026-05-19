@@ -120,6 +120,14 @@ if(!password_verify(
 
 /* login berhasil */
 
+/* simpan activity log */
+
+mysqli_query($conn,
+"INSERT INTO activity_log
+(username,activity)
+VALUES
+('$username','Login ke sistem')");
+
 /* reset gagal */
 
 mysqli_query(
@@ -134,6 +142,23 @@ mysqli_query(
 
 $_SESSION['login'] = true;
 $_SESSION['username'] = $username;
+$_SESSION['role'] = $user['role'];
+$_SESSION['unit'] = $user['unit'];
+
+$lastChange = $user['password_changed_at'];
+
+if(
+    $user['must_change_password'] == 1 ||
+    $lastChange == null ||
+    strtotime($lastChange) <= strtotime("-3 months")
+){
+    $_SESSION['must_change_password'] = 1;
+
+    header("Location: change_password.php?force=1");
+    exit();
+}else{
+    $_SESSION['must_change_password'] = 0;
+}
 
 /* masuk ke timeline */
 

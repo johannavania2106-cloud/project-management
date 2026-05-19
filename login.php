@@ -1,4 +1,5 @@
 <?php
+include 'cek_ip.php';
 session_start();
 ?>
 
@@ -20,6 +21,8 @@ body{
     align-items:center;
 
     background: linear-gradient(135deg,#89f7fe,#66a6ff);
+} /* ⚠️ INI YANG TADI KURANG */
+
 /* container */
 
 .container{
@@ -57,7 +60,7 @@ body{
 .subtitle{
     font-size:13px;
     color:#777;
-    margin-bottom:20px;
+    margin-bottom:18px;
 }
 
 /* input */
@@ -89,7 +92,7 @@ input::placeholder{
 
 .captcha-box{
 
-    margin-top:8px;
+    margin-top:6px;
     margin-bottom:6px;
 
     display:flex;
@@ -98,12 +101,12 @@ input::placeholder{
 
     align-items:center;
 
-    gap:4px;
+    gap:2px; /* jarak diperkecil */
 }
 
 #captchaImg{
 
-    margin:4px 0;
+    margin:2px 0; /* diperkecil */
 
     border:1px solid #ccc;
 
@@ -191,11 +194,12 @@ if(isset($_GET['error'])){
     if($_GET['error']=="username"){
         echo "<div class='error'>Username tidak ditemukan</div>";
     }
+
     if($_GET['error']=="locked"){
-    echo "<div class='error'>
-    Terlalu banyak percobaan login.
-    Silakan tunggu beberapa menit.
-    </div>";
+        echo "<div class='error'>
+        Terlalu banyak percobaan login.<br>
+        Silakan tunggu beberapa menit.
+        </div>";
     }
 
 }
@@ -221,7 +225,12 @@ required
 
 <div class="captcha-box">
 
-<img src="captcha.php" id="captchaImg">
+<img 
+src="captcha.php" 
+id="captchaImg"
+onclick="refreshCaptcha()"
+style="cursor:pointer;"
+title="Klik untuk refresh captcha">
 
 <input 
 type="text" 

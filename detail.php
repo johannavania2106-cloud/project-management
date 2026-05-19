@@ -1,3 +1,4 @@
+<?php include 'cek_ip.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>
